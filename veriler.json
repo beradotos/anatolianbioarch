@@ -14,12 +14,16 @@
       {
         "id": "mxoi72j83tvg4",
         "discipline": "zoo",
-        "period": "",
+        "period": "Neolitik",
         "author": "Atici, L. et al.",
         "year": "2017",
         "title": "Spread of domestic animals across Neolithic western Anatolia: New zooarchaeological evidence from Uğurlu Höyük, the island of Gökçeada, Turkey",
         "citation": "Atici, L., Pilaar Birch, S. E., & Erdoğu, B. (2017). Spread of domestic animals across Neolithic western Anatolia: New zooarchaeological evidence from Uğurlu Höyük, the island of Gökçeada, Turkey. PLOS ONE, 12(10), e0186519. https://doi.org/10.1371/journal.pone.0186519",
-        "url": "https://doi.org/10.1371/journal.pone.0186519"
+        "url": "https://doi.org/10.1371/journal.pone.0186519",
+        "periods": [
+          "Neolitik",
+          "Kalkolitik"
+        ]
       }
     ]
   }
