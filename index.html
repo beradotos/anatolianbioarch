@@ -1216,11 +1216,14 @@ function ui(){
   }
   hideOptions();render();updateBase();renderTeam();renderMethod()
 }
-const mapAction=(i)=>'<button data-map="'+i+'">'+icon('target',16)+t('Haritada göster','Locate on map')+'</button>'
+const mapAction=(i)=>hits[i].location==='hidden'?'<span class="muted">'+t('Konum gizli','Location withheld')+'</span>':'<button data-map="'+i+'">'+icon('target',16)+(hits[i].location==='coarse'?t('Yaklaşık konum','Approximate location'):t('Haritada göster','Locate on map'))+'</button>'
 const paper=(r,s,i,link=false)=>'<article class="paper"><div class="row"><span class="flex" style="color:'+colors[r.discipline]+'">'+icon(r.discipline,20)+esc(ds(r.discipline))+'</span>'+(link?'<button data-i="'+i+'">'+esc(s.name)+' ↗</button>':'')+'</div><h3>'+esc(r.title)+'</h3><i>'+esc(r.author)+' · '+esc(r.year)+'</i>'+tags(periods(r).length?periods(r):[t('Dönem belirtilmemiş','Period unspecified')])+'<p>'+esc(r.citation)+'</p><footer>'+(/^https?:\/\//i.test(r.url)?'<a target="_blank" rel="noopener" href="'+esc(r.url)+'">'+t('Yayına git','Open publication')+' ↗</a>':'')+'<button class="copy">'+icon('copy',15)+t('Künyeyi kopyala','Copy citation')+'</button>'+(link?mapAction(i):'')+'</footer></article>'
 function detail(s){
   const i=hits.indexOf(s)
-  el('body').innerHTML='<h2 id="detailTitle">'+esc(s.name)+'</h2><div class="row"><small>'+esc(s.province)+' · '+s.lat.toFixed(5)+', '+s.lng.toFixed(5)+'</small></div><div class="tools">'+mapAction(i)+'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+s.lat+'&mlon='+s.lng+'#map=16/'+s.lat+'/'+s.lng+'">OpenStreetMap ↗</a></div>'+(s.description?'<p>'+esc(s.description)+'</p>':'')+s.studies.map(r=>paper(r,s,i)).join('')
+  const exact=!s.location
+  const position=exact?s.lat.toFixed(5)+', '+s.lng.toFixed(5):s.location==='coarse'?t('Koordinatlar 0,1° hassasiyete yuvarlandı.','Coordinates rounded to 0.1°.'):t('Koordinatlar yayımlanmamıştır.','Coordinates are not published.')
+  const external=exact?'<a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+s.lat+'&mlon='+s.lng+'#map=16/'+s.lat+'/'+s.lng+'">OpenStreetMap ↗</a>':''
+  el('body').innerHTML='<h2 id="detailTitle">'+esc(s.name)+'</h2><div class="row"><small>'+[esc(s.province),position].filter(Boolean).join(' · ')+'</small></div><div class="tools">'+mapAction(i)+external+'</div>'+(s.description?'<p>'+esc(s.description)+'</p>':'')+s.studies.map(r=>paper(r,s,i)).join('')
   $('dialog').showModal();$('dialog').scrollTop=0
 }
 function render(){
@@ -1258,8 +1261,8 @@ for(const l of ['en','tr'])el(l).onclick=()=>{en=l==='en';try{localStorage.setIt
 el('close').onclick=()=>$('dialog').close()
 async function refresh(){
   try{
-    const next=location.protocol==='file:'?[{"id":"mxoi4mvwxw16q","name":"Uğurlu Zeytinlik Höyük","province":"Çanakkale","lat":40.13125,"lng":25.71581,"periods":["Neolitik","Kalkolitik"],"description":"","studies":[{"id":"mxoi72j83tvg4","discipline":"zoo","period":"Neolitik","author":"Atici, L. et al.","year":"2017","title":"Spread of domestic animals across Neolithic western Anatolia: New zooarchaeological evidence from Uğurlu Höyük, the island of Gökçeada, Turkey","citation":"Atici, L., Pilaar Birch, S. E., & Erdoğu, B. (2017). Spread of domestic animals across Neolithic western Anatolia: New zooarchaeological evidence from Uğurlu Höyük, the island of Gökçeada, Turkey. PLOS ONE, 12(10), e0186519. https://doi.org/10.1371/journal.pone.0186519","url":"https://doi.org/10.1371/journal.pone.0186519","periods":["Neolitik","Kalkolitik"]}]}]:await fetch('./veriler.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();noteEdition(r.headers.get('last-modified'));return r.json()})
-    if(!Array.isArray(next)||!next.every(s=>Array.isArray(s.studies)&&typeof s.name==='string'&&Number.isFinite(s.lat)&&Number.isFinite(s.lng)&&s.studies.every(r=>Object.hasOwn(colors,r.discipline)&&Array.isArray(periods(r)))))throw Error()
+    const next=await fetch('./veriler.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();noteEdition(r.headers.get('last-modified'));return r.json()})
+    if(!Array.isArray(next)||!next.every(s=>Array.isArray(s.studies)&&typeof s.name==='string'&&(s.location==='hidden'||(Number.isFinite(s.lat)&&Number.isFinite(s.lng)))&&s.studies.every(r=>Object.hasOwn(colors,r.discipline)&&Array.isArray(periods(r)))))throw Error()
     db=next.sort((a,b)=>a.name.localeCompare(b.name,'tr'));failed=false;el('message').textContent=''
   }catch{failed=true;el('message').textContent=t('Güncel veriler alınamadı.','Unable to refresh data.')}
   loading=false;render();updateEdition()
@@ -1414,8 +1417,8 @@ function renderMethod(){
     'Each publication is indexed by archaeological site, discipline and the periods discussed in the study. Publications covering more than one period appear under each relevant period. Records without an assigned period are visible when “All periods” is selected.')
   const next=t('Dizin yeni kayıtlarla genişlemektedir. İnsan osteolojisi üzerine çalışmalar ileride kapsama alınabilir.',
     'New records are added as the catalogue grows. Studies of human osteology may be included in the future.')
-  const names=t('Haritada yer adıyla veya koordinatlarla arama yapabilirsiniz. Haritadaki yer adları coğrafi bilgi verir. Simgeler, dizinde yayını bulunan yerleşimleri gösterir.',
-    'Search the map by place name or coordinates. Place names provide geographical context. Markers indicate sites with publications in the catalogue.')
+  const names=t('Haritada yer adıyla veya koordinatlarla arama yapabilirsiniz. ≈ işareti yaklaşık konumu belirtir. Koordinatları paylaşılmayan yerleşimlerin yayınlarına katalogdan ulaşabilirsiniz.',
+    'Search by place name or coordinates. The ≈ sign marks approximate locations. Studies of sites with withheld coordinates remain accessible through the catalogue.')
   const credit=(url,label)=>'<a target="_blank" rel="noopener" href="'+url+'">'+label+'</a>'
   pane.innerHTML='<div class="folio">'+
     '<div class="folioHead"><h2 id="methodTitle" tabindex="-1">'+t('Kapsam <i>ve yöntem</i>','Scope <i>and methods</i>')+'</h2>'+
@@ -1432,7 +1435,8 @@ function renderMethod(){
     '<button id="saveRIS" title="'+t('Kaynakça yazılımları için RIS dosyası','RIS file for reference managers')+'">'+
     '<svg aria-hidden="true" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>'+t('RIS indir','Download RIS')+'</button></div>'+
     '<p id="copyNotice" role="status"></p></section></div>'+
-    '<div class="cartography"><details><summary>'+t('Harita ve veri kaynakları','Map and data sources')+'</summary>'+
+    '<div class="cartography"><details><summary>'+t('Kullanım, harita ve veri kaynakları','Use, map and data sources')+'</summary>'+
+    '<p>'+t('Dizinden yararlandığınızda veri tabanına ve kullandığınız özgün yayınlara atıf verin. Kataloğun toplu kullanımı ve yeniden dağıtımı hakkında bilgi almak için Ekip bölümünden bize ulaşabilirsiniz. Yaklaşık konumları kesin kazı koordinatı olarak kullanmayın.','Please cite the database and the original studies you use. For bulk use or redistribution of the catalogue, contact us through the Team page. Do not use approximate locations as precise excavation coordinates.')+'</p>'+
     '<p>'+names+'</p><p>'+credit('https://www.naturalearthdata.com/','Natural Earth')+' · '+
     credit('https://www.geonames.org/','GeoNames')+' ('+t('Türkiye yer adları, seçilmiş ve düzenlenmiş','Türkiye place names, selected and adapted')+', '+
     credit('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')+') · © '+credit('https://www.openstreetmap.org/copyright','OpenStreetMap')+' '+t('katkıda bulunanları','contributors')+' · '+
@@ -1600,6 +1604,7 @@ function annotate(){
   const z=map.getZoom(),size=map.getSize(),boxes=[]
   const shown=map.getBounds().pad(.04)
   for(let s of hits){
+    if(s.location==='hidden')continue
     let pt=map.latLngToContainerPoint([s.lat,s.lng])
     boxes.push([pt.x-16,pt.y-16,pt.x+16,pt.y+16])
     if(hits.length<5){let w=Math.min(s.name.length*4.1,110),x=pt.x+offsetFor(s);boxes.push([x-w,pt.y-64,x+w,pt.y-23])}
@@ -1641,10 +1646,11 @@ map.on('moveend',updateTooltip)
 function renderPins(){
   siteGroup.clearLayers()
   hits.forEach(s=>{
+    if(s.location==='hidden')return
     const keys=[...new Set(s.studies.map(r=>r.discipline))], c=keys.length===1?colors[keys[0]]:'conic-gradient('+keys.map((k,i)=>colors[k]+' '+100*i/keys.length+'% '+100*(i+1)/keys.length+'%').join(',')+')'
     const m=L.marker([s.lat,s.lng],{title:s.name,alt:s.name,zIndexOffset:900,icon:L.divIcon({className:'',iconSize:[34,34],html:'<div class="pin" style="background:'+c+'">'+icon(keys.length===1?keys[0]:'pub',21)+'</div>'})}).addTo(siteGroup)
     m.record=s
-    m.bindTooltip(esc(s.name),{permanent:hits.length<=4,direction:'top',offset:[offsetFor(s),-19],className:'name',opacity:1}).on('click',()=>detail(s))
+    m.bindTooltip((s.location==='coarse'?'≈ ':'')+esc(s.name),{permanent:hits.length<=4,direction:'top',offset:[offsetFor(s),-19],className:'name',opacity:1}).on('click',()=>detail(s))
   })
   annotate()
 }
@@ -1665,8 +1671,9 @@ function go(y,x,z,title=''){
   })
 }
 function locateSite(s){
+  if(s.location==='hidden')return
   if($('dialog').open)$('dialog').close()
-  clearPlace();go(s.lat,s.lng,onlineMap?14:12)
+  clearPlace();go(s.lat,s.lng,s.location==='coarse'?9:onlineMap?14:12)
 }
 let suggestions=[]
 function hideOptions(){el('options').hidden=true;el('options').innerHTML=''}
@@ -1680,7 +1687,7 @@ function suggest(){
   const xy=coordinate(v),terms=q.split(/[ ,]+/).filter(Boolean)
   suggestions=xy?[[v,xy[0],xy[1],15,t('Koordinat','Coordinates')]]:[]
   if(!xy){
-    for(const s of db)if(terms.every(k=>fold(s.name+' '+s.province).includes(k)))suggestions.push([s.name,s.lat,s.lng,14,t('Arkeolojik yerleşim','Archaeological site')+' · '+s.province,s])
+    for(const s of db)if(s.location!=='hidden'&&terms.every(k=>fold(s.name+' '+s.province).includes(k)))suggestions.push([s.name,s.lat,s.lng,14,t('Arkeolojik yerleşim','Archaeological site')+' · '+s.province,s])
     let matches=[]
     for(let i=0;i<searchIndex.length;i++){
       const [n,context]=searchIndex[i]
