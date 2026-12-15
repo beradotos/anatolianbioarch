@@ -572,4 +572,1571 @@
       color: #363c38;
     }
 
-    input[type="
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #666;
+      background: #fff;
+    }
+
+    textarea { resize: vertical; min-height: 78px; }
+
+    .period-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .period-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      background: var(--bg);
+      user-select: none;
+    }
+
+    .period-option input { width: auto; accent-color: var(--text); }
+
+    /* Otomatik Yayın Çekme Kutusu */
+    .autofetch-box {
+      background: #f5f3ee;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .autofetch-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .autofetch-head label {
+      font-size: 12.5px;
+      color: var(--text);
+    }
+
+    .scholar-shortcut {
+      font-size: 11.5px;
+      color: var(--malako);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .scholar-shortcut:hover { text-decoration: underline; }
+
+    .autofetch-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .autofetch-row input {
+      background: #fff;
+      font-size: 13px;
+    }
+
+    .autofetch-status {
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .autofetch-status.error { color: var(--danger); }
+    .autofetch-status.ok { color: var(--botanik); font-weight: 500; }
+
+    .autofetch-results {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 185px;
+      overflow-y: auto;
+      margin-top: 2px;
+    }
+
+    .autofetch-results.open { display: flex; }
+
+    .fetch-result-item {
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .fetch-result-item:hover {
+      border-color: var(--text);
+      background: #fcfbf9;
+    }
+
+    .fetch-result-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.35;
+    }
+
+    .fetch-result-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg);
+    }
+
+    /* Bildirim (Toast) */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      z-index: 3000;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 768px) {
+      header { padding: 8px 12px; gap: 8px; }
+      .search-input { width: 100%; }
+      .controls { justify-content: flex-start; }
+      .map-legend { bottom: 10px; left: 10px; right: 10px; font-size: 11px; gap: 8px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1 id="brandTitle">Anadolu Arkeobiyoloji Atlası</h1>
+      <span id="brandSubtitle">Zooarkeoloji • Arkeomalakoloji • Arkeobotanik</span>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="searchInput" class="search-input" />
+      <select id="periodFilter" class="period-select"></select>
+
+      <div class="discipline-filters">
+        <button class="chip" data-disc="zoo" type="button">
+          <span class="dot" style="background: var(--zoo)"></span><span class="chip-label" data-disc-label="zoo">Zooarkeoloji</span>
+        </button>
+        <button class="chip" data-disc="malako" type="button">
+          <span class="dot" style="background: var(--malako)"></span><span class="chip-label" data-disc-label="malako">Arkeomalakoloji</span>
+        </button>
+        <button class="chip" data-disc="botanik" type="button">
+          <span class="dot" style="background: var(--botanik)"></span><span class="chip-label" data-disc-label="botanik">Arkeobotanik</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="addSiteBtn" type="button">+ Yerleşim Ekle</button>
+
+      <div class="dropdown">
+        <button class="btn" id="dataMenuBtn" type="button">Veri Yönetimi ▾</button>
+        <div class="dropdown-menu" id="dataMenu">
+          <button class="dropdown-item" id="exportJsonBtn" type="button"></button>
+          <button class="dropdown-item" id="importJsonBtn" type="button"></button>
+          <button class="dropdown-item" id="reloadLiveBtn" type="button"></button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item danger" id="clearDataBtn" type="button"></button>
+        </div>
+      </div>
+
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="tr">TR</button>
+        <button type="button" class="lang-btn" data-lang="en">ENG</button>
+      </div>
+
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" />
+    </div>
+  </header>
+
+  <div class="map-wrapper">
+    <div id="map"></div>
+
+    <div class="pick-banner" id="pickBanner">
+      <span id="pickBannerText"></span>
+      <button type="button" id="cancelPickBtn"></button>
+    </div>
+
+    <div class="welcome-card" id="welcomeCard">
+      <h2 id="welcomeTitle"></h2>
+      <p id="welcomeText"></p>
+      <div class="welcome-actions">
+        <button class="btn btn-primary" id="welcomeAddBtn" type="button"></button>
+        <button class="btn" id="welcomeCloseBtn" type="button"></button>
+      </div>
+    </div>
+
+    <div class="map-legend">
+      <strong id="siteCounter" style="color: var(--text)"></strong>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--zoo)"></span><span data-disc-label="zoo"></span></span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--malako)"></span><span data-disc-label="malako"></span></span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--botanik)"></span><span data-disc-label="botanik"></span></span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--neutral)"></span><span id="legendNoStudy"></span></span>
+    </div>
+
+    <!-- Sağ Detay Çekmecesi -->
+    <aside class="drawer" id="siteDrawer">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <h2 id="drawerName"></h2>
+          <div class="drawer-meta" id="drawerMeta"></div>
+        </div>
+        <button class="close-btn" id="closeDrawerBtn" type="button">&times;</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="period-tags" id="drawerPeriods"></div>
+        <p class="site-desc" id="drawerDesc" style="display:none"></p>
+
+        <div class="site-toolbar">
+          <button class="btn btn-primary btn-sm" id="addStudyBtn" type="button"></button>
+          <button class="btn btn-sm" id="editSiteBtn" type="button"></button>
+          <button class="btn btn-danger btn-sm" id="deleteSiteBtn" type="button"></button>
+        </div>
+
+        <div class="studies-header">
+          <h3 id="studiesHeading"></h3>
+        </div>
+
+        <div class="study-tabs" id="studyTabs">
+          <button class="study-tab active" data-tab="all" type="button" id="tabAll"></button>
+          <button class="study-tab" data-tab="zoo" type="button" data-disc-label="zoo"></button>
+          <button class="study-tab" data-tab="malako" type="button" data-disc-label="malako"></button>
+          <button class="study-tab" data-tab="botanik" type="button" data-disc-label="botanik"></button>
+        </div>
+
+        <div class="study-list" id="studyList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Yerleşim Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="siteModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="siteModalTitle"></h3>
+        <button class="close-btn" id="closeSiteModal" type="button">&times;</button>
+      </div>
+      <form id="siteForm">
+        <div class="modal-body">
+          <input type="hidden" id="siteIdInput" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="siteNameInput" id="lblSiteName"></label>
+              <input type="text" id="siteNameInput" required />
+            </div>
+            <div class="form-group">
+              <label for="siteProvinceInput" id="lblSiteProvince"></label>
+              <input type="text" id="siteProvinceInput" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label id="lblSiteCoords"></label>
+              <button type="button" class="btn btn-sm" id="pickOnMapBtn"></button>
+            </div>
+            <div class="form-row">
+              <input type="number" step="any" id="siteLatInput" required />
+              <input type="number" step="any" id="siteLngInput" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="lblSitePeriods"></label>
+            <div class="period-grid" id="periodCheckboxes"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="siteDescInput" id="lblSiteDesc"></label>
+            <textarea id="siteDescInput"></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelSiteModal"></button>
+          <button type="submit" class="btn btn-primary" id="saveSiteBtn"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Çalışma / Kaynak Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="studyModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studyModalTitle"></h3>
+        <button class="close-btn" id="closeStudyModal" type="button">&times;</button>
+      </div>
+      <form id="studyForm">
+        <div class="modal-body">
+          <input type="hidden" id="studyIdInput" />
+
+          <!-- Otomatik Bilgi Çekme Alanı -->
+          <div class="autofetch-box">
+            <div class="autofetch-head">
+              <label for="autoFetchInput" id="lblAutoFetch"></label>
+              <a href="https://scholar.google.com" target="_blank" rel="noopener noreferrer" class="scholar-shortcut" id="scholarShortcut"></a>
+            </div>
+            <div class="autofetch-row">
+              <input type="text" id="autoFetchInput" />
+              <button type="button" class="btn btn-primary" id="autoFetchBtn"></button>
+            </div>
+            <div class="autofetch-status" id="autoFetchStatus"></div>
+            <div class="autofetch-results" id="autoFetchResults"></div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="studyDiscInput" id="lblStudyDisc"></label>
+              <select id="studyDiscInput" required>
+                <option value="zoo"></option>
+                <option value="malako"></option>
+                <option value="botanik"></option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="studyPeriodInput" id="lblStudyPeriod"></label>
+              <select id="studyPeriodInput"></select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="studyAuthorInput" id="lblStudyAuthor"></label>
+              <input type="text" id="studyAuthorInput" required />
+            </div>
+            <div class="form-group">
+              <label for="studyYearInput" id="lblStudyYear"></label>
+              <input type="text" id="studyYearInput" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="studyTitleInput" id="lblStudyTitle"></label>
+            <input type="text" id="studyTitleInput" required />
+          </div>
+
+          <div class="form-group">
+            <label for="studyCitationInput" id="lblStudyCitation"></label>
+            <textarea id="studyCitationInput" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="studyUrlInput" id="lblStudyUrl"></label>
+            <input type="url" id="studyUrlInput" placeholder="https://doi.org/..." />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelStudyModal"></button>
+          <button type="submit" class="btn btn-primary" id="saveStudyBtn"></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const STORAGE_KEY = "anadolu_arkeobiyoloji_atlas_v1";
+    const LANG_KEY = "anadolu_arkeobiyoloji_lang_v1";
+
+    const PERIODS = [
+      "Paleolitik", "Epipaleolitik", "Neolitik", "Kalkolitik",
+      "Tunç Çağı", "Demir Çağı", "Klasik / Helenistik", "Roma", "Geç Roma"
+    ];
+
+    const PERIOD_LABELS = {
+      "Paleolitik": { tr: "Paleolitik", en: "Paleolithic" },
+      "Epipaleolitik": { tr: "Epipaleolitik", en: "Epipaleolithic" },
+      "Neolitik": { tr: "Neolitik", en: "Neolithic" },
+      "Kalkolitik": { tr: "Kalkolitik", en: "Chalcolithic" },
+      "Tunç Çağı": { tr: "Tunç Çağı", en: "Bronze Age" },
+      "Demir Çağı": { tr: "Demir Çağı", en: "Iron Age" },
+      "Klasik / Helenistik": { tr: "Klasik / Helenistik", en: "Classical / Hellenistic" },
+      "Roma": { tr: "Roma", en: "Roman" },
+      "Geç Roma": { tr: "Geç Roma", en: "Late Roman" }
+    };
+
+    const DISC_META = {
+      zoo: { color: "#c85a32", badgeClass: "disc-zoo", tr: "Zooarkeoloji", en: "Zooarchaeology" },
+      malako: { color: "#2b6cb0", badgeClass: "disc-malako", tr: "Arkeomalakoloji", en: "Archaeomalacology" },
+      botanik: { color: "#4a7c59", badgeClass: "disc-botanik", tr: "Arkeobotanik", en: "Archaeobotany" }
+    };
+
+    const I18N = {
+      tr: {
+        pageTitle: "Anadolu Arkeobiyoloji Atlası",
+        brandTitle: "Anadolu Arkeobiyoloji Atlası",
+        brandSubtitle: "Zooarkeoloji • Arkeomalakoloji • Arkeobotanik",
+        searchPlaceholder: "Yerleşim, il veya yazar ara...",
+        allPeriods: "Tüm Dönemler",
+        addSite: "+ Yerleşim Ekle",
+        dataMenu: "Veri Yönetimi ▾",
+        exportJson: "⬇ veriler.json İndir",
+        importJson: "⬆ veriler.json Yükle",
+        reloadLive: "↻ Yayındaki veriler.json'u Çek",
+        clearData: "✕ Tüm Yerel Veriyi Temizle",
+        pickBanner: "Haritada yerleşimin konumuna tıklayın",
+        cancel: "İptal",
+        close: "Kapat",
+        save: "Kaydet",
+        welcomeTitle: "Atlasınız Veri Girişine Hazır",
+        welcomeText: "Henüz kayıtlı yerleşim bulunmuyor. İlk yerleşiminizi haritadan konum seçerek ekleyebilir, ardından <strong>Veri Yönetimi → veriler.json İndir</strong> ile verilerinizi GitHub deponuza yükleyebilirsiniz.",
+        welcomeAdd: "+ İlk Yerleşimi Ekle",
+        legendNoStudy: "Çalışma Yok",
+        siteCount: (n) => `${n} yerleşim`,
+        periodNotSpecified: "Dönem belirtilmedi",
+        notSpecified: "Belirtilmedi",
+        addStudy: "+ Çalışma / Kaynak Ekle",
+        editSite: "Yerleşimi Düzenle",
+        delete: "Sil",
+        studiesHeading: (n) => `Çalışmalar ve Kaynakça (${n})`,
+        tabAll: "Tümü",
+        emptyStudies: "Bu kategoride henüz çalışma eklenmedi.",
+        viewPub: "Yayına Git ↗",
+        copy: "Kopyala",
+        edit: "Düzenle",
+        modalSiteAdd: "Yeni Yerleşim Ekle",
+        modalSiteEdit: "Yerleşimi Düzenle",
+        lblSiteName: "Yerleşim Adı *",
+        phSiteName: "Örn: Gordion, Uğurlu Höyük...",
+        lblSiteProvince: "İl / Bölge",
+        phSiteProvince: "Örn: Ankara, Çanakkale...",
+        lblSiteCoords: "Konum (Enlem / Boylam) *",
+        pickOnMap: "📍 Haritadan Konum Seç",
+        phLat: "Enlem (Örn: 39.6503)",
+        phLng: "Boylam (Örn: 31.9942)",
+        lblSitePeriods: "Dönemler",
+        lblSiteDesc: "Kısa Not / Açıklama (İsteğe bağlı)",
+        phSiteDesc: "Yerleşim hakkında kısa bilgi...",
+        modalStudyAdd: "Çalışma / Kaynak Ekle",
+        modalStudyEdit: "Çalışmayı Düzenle",
+        lblAutoFetch: "⚡ Otomatik Doldur (DOI, Link veya Yayın Adı)",
+        phAutoFetch: "DOI yapıştırın (10.1016/...) veya makale adı / yazar yazın",
+        btnAutoFetch: "Bilgileri Çek",
+        btnFetching: "Aranıyor...",
+        scholarShortcut: "Google Scholar'da Ara ↗",
+        fetchEmpty: "Lütfen bir DOI, link veya yayın adı girin.",
+        fetchSearching: "Akademik veritabanlarında aranıyor...",
+        fetchFilled: "Bilgiler otomatik dolduruldu. Kontrol edip kaydedebilirsiniz.",
+        fetchChoose: (n) => `${n} yayın bulundu. Formu doldurmak için birine tıklayın:`,
+        fetchNotFound: "Kayıt bulunamadı. DOI ile deneyebilir veya Google Scholar'dan bakabilirsiniz.",
+        fetchError: "Bağlantı hatası oluştu. Lütfen tekrar deneyin.",
+        lblStudyDisc: "Disiplin *",
+        lblStudyPeriod: "İlgili Dönem (İsteğe bağlı)",
+        lblStudyAuthor: "Yazar(lar) *",
+        phStudyAuthor: "Örn: Karadeniz, B.",
+        lblStudyYear: "Yıl *",
+        phStudyYear: "Örn: 2024",
+        lblStudyTitle: "Çalışma Başlığı / Konusu *",
+        phStudyTitle: "Çalışmanın adı veya kısa başlığı",
+        lblStudyCitation: "Tam Kaynakça *",
+        phStudyCitation: "Yazar, A. (Yıl). Çalışma başlığı. Dergi/Kitap Adı, Cilt(Sayı), Sayfa aralığı.",
+        lblStudyUrl: "DOI / Yayın Bağlantısı (İsteğe bağlı)",
+        toastLiveLoaded: "Yayındaki veriler.json yüklendi.",
+        toastLiveMissing: "Sunucuda veriler.json bulunamadı.",
+        toastLocationPicked: "Konum haritadan alındı.",
+        toastSiteUpdated: "Yerleşim güncellendi.",
+        toastSiteAdded: "Yerleşim eklendi.",
+        toastStudyUpdated: "Çalışma güncellendi.",
+        toastStudyAdded: "Çalışma eklendi.",
+        toastCopied: "Kaynakça kopyalandı.",
+        toastCopyFail: "Kopyalama başarısız.",
+        toastStudyDeleted: "Çalışma silindi.",
+        toastSiteDeleted: "Yerleşim silindi.",
+        toastExported: "veriler.json indirildi.",
+        toastImported: (n) => `${n} yerleşim başarıyla yüklendi.`,
+        toastInvalidJson: "Geçersiz JSON dosyası.",
+        toastCleared: "Yerel veriler temizlendi.",
+        confirmDeleteStudy: "Bu çalışmayı silmek istediğinize emin misiniz?",
+        confirmDeleteSite: (name) => `"${name}" yerleşimini ve tüm çalışmalarını silmek istediğinize emin misiniz?`,
+        confirmClearData: "Tarayıcınızdaki tüm yerel kayıtlar silinecek. Emin misiniz?"
+      },
+      en: {
+        pageTitle: "Anatolian Archaeobiology Atlas",
+        brandTitle: "Anatolian Archaeobiology Atlas",
+        brandSubtitle: "Zooarchaeology • Archaeomalacology • Archaeobotany",
+        searchPlaceholder: "Search site, province, or author...",
+        allPeriods: "All Periods",
+        addSite: "+ Add Site",
+        dataMenu: "Data ▾",
+        exportJson: "⬇ Download veriler.json",
+        importJson: "⬆ Import veriler.json",
+        reloadLive: "↻ Reload Live veriler.json",
+        clearData: "✕ Clear Local Data",
+        pickBanner: "Click on the map to choose the site location",
+        cancel: "Cancel",
+        close: "Close",
+        save: "Save",
+        welcomeTitle: "Your Atlas Is Ready for Data",
+        welcomeText: "No sites have been added yet. Add your first site by picking a point on the map, then use <strong>Data → Download veriler.json</strong> to upload your database to GitHub.",
+        welcomeAdd: "+ Add First Site",
+        legendNoStudy: "No Studies",
+        siteCount: (n) => `${n} ${n === 1 ? "site" : "sites"}`,
+        periodNotSpecified: "Period not specified",
+        notSpecified: "Not specified",
+        addStudy: "+ Add Study / Reference",
+        editSite: "Edit Site",
+        delete: "Delete",
+        studiesHeading: (n) => `Studies & Bibliography (${n})`,
+        tabAll: "All",
+        emptyStudies: "No studies added in this category yet.",
+        viewPub: "View Publication ↗",
+        copy: "Copy",
+        edit: "Edit",
+        modalSiteAdd: "Add New Site",
+        modalSiteEdit: "Edit Site",
+        lblSiteName: "Site Name *",
+        phSiteName: "e.g., Gordion, Uğurlu Höyük...",
+        lblSiteProvince: "Province / Region",
+        phSiteProvince: "e.g., Ankara, Çanakkale...",
+        lblSiteCoords: "Coordinates (Latitude / Longitude) *",
+        pickOnMap: "📍 Pick on Map",
+        phLat: "Latitude (e.g., 39.6503)",
+        phLng: "Longitude (e.g., 31.9942)",
+        lblSitePeriods: "Periods",
+        lblSiteDesc: "Short Note / Description (Optional)",
+        phSiteDesc: "Brief information about the site...",
+        modalStudyAdd: "Add Study / Reference",
+        modalStudyEdit: "Edit Study",
+        lblAutoFetch: "⚡ Auto-Fill (DOI, URL, or Paper Title)",
+        phAutoFetch: "Paste a DOI (10.1016/...) or search title / author",
+        btnAutoFetch: "Fetch Info",
+        btnFetching: "Searching...",
+        scholarShortcut: "Search Google Scholar ↗",
+        fetchEmpty: "Please enter a DOI, link, or publication title.",
+        fetchSearching: "Searching scholarly databases...",
+        fetchFilled: "Fields auto-filled. Review and click Save.",
+        fetchChoose: (n) => `Found ${n} publications. Click one to fill the form:`,
+        fetchNotFound: "No matches found. Try a DOI or search Google Scholar.",
+        fetchError: "Connection error. Please try again.",
+        lblStudyDisc: "Discipline *",
+        lblStudyPeriod: "Period (Optional)",
+        lblStudyAuthor: "Author(s) *",
+        phStudyAuthor: "e.g., Karadeniz, B.",
+        lblStudyYear: "Year *",
+        phStudyYear: "e.g., 2024",
+        lblStudyTitle: "Study Title / Topic *",
+        phStudyTitle: "Title or short subject of the study",
+        lblStudyCitation: "Full Citation *",
+        phStudyCitation: "Author, A. (Year). Study title. Journal/Book Title, Vol(Issue), Pages.",
+        lblStudyUrl: "DOI / Publication URL (Optional)",
+        toastLiveLoaded: "Live veriler.json loaded.",
+        toastLiveMissing: "veriler.json was not found on the server.",
+        toastLocationPicked: "Location selected from map.",
+        toastSiteUpdated: "Site updated.",
+        toastSiteAdded: "Site added.",
+        toastStudyUpdated: "Study updated.",
+        toastStudyAdded: "Study added.",
+        toastCopied: "Citation copied.",
+        toastCopyFail: "Copy failed.",
+        toastStudyDeleted: "Study deleted.",
+        toastSiteDeleted: "Site deleted.",
+        toastExported: "veriler.json downloaded.",
+        toastImported: (n) => `${n} ${n === 1 ? "site" : "sites"} loaded successfully.`,
+        toastInvalidJson: "Invalid JSON file.",
+        toastCleared: "Local data cleared.",
+        confirmDeleteStudy: "Are you sure you want to delete this study?",
+        confirmDeleteSite: (name) => `Are you sure you want to delete "${name}" and all its studies?`,
+        confirmClearData: "All locally stored data in your browser will be cleared. Are you sure?"
+      }
+    };
+
+    let currentLang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "tr";
+    let sites = [];
+    let activeDisciplines = new Set();
+    let selectedSiteId = null;
+    let activeStudyTab = "all";
+    let isPickingLocation = false;
+    let welcomeDismissed = false;
+    let markersLayer = null;
+    let fetchedCandidates = [];
+
+    function t(key, ...args) {
+      const val = I18N[currentLang][key];
+      return typeof val === "function" ? val(...args) : val;
+    }
+
+    function periodLabel(p) {
+      return PERIOD_LABELS[p] ? PERIOD_LABELS[p][currentLang] : p;
+    }
+
+    function discLabel(d) {
+      return DISC_META[d] ? DISC_META[d][currentLang] : d;
+    }
+
+    // Haritayı Başlat (Ücretsiz OpenStreetMap)
+    const map = L.map("map", { zoomControl: true }).setView([39.05, 35.2], 6);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 19
+    }).addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+
+    // Dönem Checkbox'larını Oluştur
+    const periodContainer = document.getElementById("periodCheckboxes");
+    PERIODS.forEach(p => {
+      const label = document.createElement("label");
+      label.className = "period-option";
+      label.innerHTML = `<input type="checkbox" value="${p}"> <span data-period-text="${p}"></span>`;
+      periodContainer.appendChild(label);
+    });
+
+    // Dil Uygulama
+    function applyLanguage() {
+      document.documentElement.lang = currentLang;
+      document.title = t("pageTitle");
+
+      document.querySelectorAll(".lang-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.lang === currentLang);
+      });
+
+      document.getElementById("brandTitle").textContent = t("brandTitle");
+      document.getElementById("brandSubtitle").textContent = t("brandSubtitle");
+      document.getElementById("searchInput").placeholder = t("searchPlaceholder");
+      document.getElementById("addSiteBtn").textContent = t("addSite");
+      document.getElementById("dataMenuBtn").textContent = t("dataMenu");
+      document.getElementById("exportJsonBtn").textContent = t("exportJson");
+      document.getElementById("importJsonBtn").textContent = t("importJson");
+      document.getElementById("reloadLiveBtn").textContent = t("reloadLive");
+      document.getElementById("clearDataBtn").textContent = t("clearData");
+
+      document.querySelectorAll("[data-disc-label]").forEach(el => {
+        el.textContent = discLabel(el.dataset.discLabel);
+      });
+
+      const pf = document.getElementById("periodFilter");
+      const currentPf = pf.value;
+      pf.innerHTML = `<option value="">${t("allPeriods")}</option>` +
+        PERIODS.map(p => `<option value="${p}">${periodLabel(p)}</option>`).join("");
+      pf.value = currentPf;
+
+      document.getElementById("pickBannerText").textContent = t("pickBanner");
+      document.getElementById("cancelPickBtn").textContent = t("cancel");
+      document.getElementById("welcomeTitle").textContent = t("welcomeTitle");
+      document.getElementById("welcomeText").innerHTML = t("welcomeText");
+      document.getElementById("welcomeAddBtn").textContent = t("welcomeAdd");
+      document.getElementById("welcomeCloseBtn").textContent = t("close");
+      document.getElementById("legendNoStudy").textContent = t("legendNoStudy");
+
+      document.getElementById("addStudyBtn").textContent = t("addStudy");
+      document.getElementById("editSiteBtn").textContent = t("editSite");
+      document.getElementById("deleteSiteBtn").textContent = t("delete");
+      document.getElementById("tabAll").textContent = t("tabAll");
+
+      const isEditingSite = Boolean(document.getElementById("siteIdInput").value);
+      document.getElementById("siteModalTitle").textContent = isEditingSite ? t("modalSiteEdit") : t("modalSiteAdd");
+      document.getElementById("lblSiteName").textContent = t("lblSiteName");
+      document.getElementById("siteNameInput").placeholder = t("phSiteName");
+      document.getElementById("lblSiteProvince").textContent = t("lblSiteProvince");
+      document.getElementById("siteProvinceInput").placeholder = t("phSiteProvince");
+      document.getElementById("lblSiteCoords").textContent = t("lblSiteCoords");
+      document.getElementById("pickOnMapBtn").textContent = t("pickOnMap");
+      document.getElementById("siteLatInput").placeholder = t("phLat");
+      document.getElementById("siteLngInput").placeholder = t("phLng");
+      document.getElementById("lblSitePeriods").textContent = t("lblSitePeriods");
+      document.getElementById("lblSiteDesc").textContent = t("lblSiteDesc");
+      document.getElementById("siteDescInput").placeholder = t("phSiteDesc");
+      document.getElementById("cancelSiteModal").textContent = t("cancel");
+      document.getElementById("saveSiteBtn").textContent = t("save");
+
+      periodContainer.querySelectorAll("[data-period-text]").forEach(span => {
+        span.textContent = periodLabel(span.dataset.periodText);
+      });
+
+      const isEditingStudy = Boolean(document.getElementById("studyIdInput").value);
+      document.getElementById("studyModalTitle").textContent = isEditingStudy ? t("modalStudyEdit") : t("modalStudyAdd");
+      document.getElementById("lblAutoFetch").textContent = t("lblAutoFetch");
+      document.getElementById("autoFetchInput").placeholder = t("phAutoFetch");
+      document.getElementById("autoFetchBtn").textContent = t("btnAutoFetch");
+      document.getElementById("scholarShortcut").textContent = t("scholarShortcut");
+
+      document.getElementById("lblStudyDisc").textContent = t("lblStudyDisc");
+      document.getElementById("lblStudyPeriod").textContent = t("lblStudyPeriod");
+      document.getElementById("lblStudyAuthor").textContent = t("lblStudyAuthor");
+      document.getElementById("studyAuthorInput").placeholder = t("phStudyAuthor");
+      document.getElementById("lblStudyYear").textContent = t("lblStudyYear");
+      document.getElementById("studyYearInput").placeholder = t("phStudyYear");
+      document.getElementById("lblStudyTitle").textContent = t("lblStudyTitle");
+      document.getElementById("studyTitleInput").placeholder = t("phStudyTitle");
+      document.getElementById("lblStudyCitation").textContent = t("lblStudyCitation");
+      document.getElementById("studyCitationInput").placeholder = t("phStudyCitation");
+      document.getElementById("lblStudyUrl").textContent = t("lblStudyUrl");
+      document.getElementById("cancelStudyModal").textContent = t("cancel");
+      document.getElementById("saveStudyBtn").textContent = t("save");
+
+      const discSelect = document.getElementById("studyDiscInput");
+      Array.from(discSelect.options).forEach(opt => {
+        opt.textContent = discLabel(opt.value);
+      });
+
+      const sp = document.getElementById("studyPeriodInput");
+      const currentSp = sp.value;
+      sp.innerHTML = `<option value="">${t("notSpecified")}</option>` +
+        PERIODS.map(p => `<option value="${p}">${periodLabel(p)}</option>`).join("");
+      sp.value = currentSp;
+
+      renderAll();
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const lang = btn.dataset.lang;
+        if (lang === currentLang) return;
+        currentLang = lang;
+        localStorage.setItem(LANG_KEY, currentLang);
+        applyLanguage();
+      });
+    });
+
+    // Yardımcılar
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function stripHtml(str) {
+      if (!str) return "";
+      return String(str).replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+      } catch (e) {
+        console.warn("LocalStorage error:", e);
+      }
+    }
+
+    // === OTOMATİK YAYIN BİLGİSİ ÇEKME (Crossref + OpenAlex) ===
+
+    function toInitials(given) {
+      if (!given) return "";
+      return given
+        .trim()
+        .split(/[\s.-]+/)
+        .filter(Boolean)
+        .map(part => part[0].toUpperCase() + ".")
+        .join(" ");
+    }
+
+    function formatDisplayNameToApa(fullName) {
+      const clean = (fullName || "").trim();
+      if (!clean) return "";
+      if (clean.includes(",")) return clean;
+      const parts = clean.split(/\s+/);
+      if (parts.length === 1) return parts[0];
+      const family = parts.pop();
+      const initials = toInitials(parts.join(" "));
+      return initials ? `${family}, ${initials}` : family;
+    }
+
+    function buildAuthorSummary(apaAuthors) {
+      if (!apaAuthors.length) return "";
+      if (apaAuthors.length === 1) return apaAuthors[0];
+      if (apaAuthors.length === 2) return `${apaAuthors[0]} & ${apaAuthors[1]}`;
+      return `${apaAuthors[0]} et al.`;
+    }
+
+    function buildFullAuthorList(apaAuthors) {
+      if (!apaAuthors.length) return "";
+      if (apaAuthors.length === 1) return apaAuthors[0];
+      if (apaAuthors.length <= 6) {
+        return apaAuthors.slice(0, -1).join(", ") + ", & " + apaAuthors[apaAuthors.length - 1];
+      }
+      return apaAuthors.slice(0, 6).join(", ") + ", ... " + apaAuthors[apaAuthors.length - 1];
+    }
+
+    function buildApaCitation({ fullAuthors, year, title, venue, volume, issue, pages, url }) {
+      const parts = [];
+      if (fullAuthors) parts.push(fullAuthors);
+      if (year) parts.push(`(${year}).`);
+      if (title) {
+        const cleanTitle = title.endsWith(".") ? title : `${title}.`;
+        parts.push(cleanTitle);
+      }
+      if (venue) {
+        let pub = venue;
+        if (volume) {
+          pub += `, ${volume}`;
+          if (issue) pub += `(${issue})`;
+        }
+        if (pages) pub += `, ${pages}`;
+        parts.push(pub.endsWith(".") ? pub : `${pub}.`);
+      }
+      if (url) parts.push(url);
+      return parts.join(" ").replace(/\s+/g, " ").trim();
+    }
+
+    function normalizeCrossrefItem(item) {
+      const apaAuthors = (item.author || []).map(a => {
+        if (a.family) {
+          const init = toInitials(a.given || "");
+          return init ? `${a.family}, ${init}` : a.family;
+        }
+        return a.name || "";
+      }).filter(Boolean);
+
+      const dateParts =
+        item.published?.["date-parts"]?.[0] ||
+        item["published-print"]?.["date-parts"]?.[0] ||
+        item["published-online"]?.["date-parts"]?.[0] ||
+        item.issued?.["date-parts"]?.[0] ||
+        item.created?.["date-parts"]?.[0];
+      const year = dateParts && dateParts[0] ? String(dateParts[0]) : "";
+      const title = stripHtml(Array.isArray(item.title) ? item.title[0] : item.title);
+      const venue = stripHtml(Array.isArray(item["container-title"]) ? item["container-title"][0] : item["container-title"]);
+      const volume = item.volume || "";
+      const issue = item.issue || "";
+      const pages = item.page || "";
+      const doi = item.DOI ? item.DOI.trim() : "";
+      const url = doi ? `https://doi.org/${doi}` : (item.URL || "");
+
+      return {
+        source: "Crossref",
+        doi: doi.toLowerCase(),
+        authorShort: buildAuthorSummary(apaAuthors),
+        year,
+        title,
+        venue,
+        url,
+        citation: buildApaCitation({
+          fullAuthors: buildFullAuthorList(apaAuthors),
+          year, title, venue, volume, issue, pages, url
+        })
+      };
+    }
+
+    function normalizeOpenAlexItem(item) {
+      const apaAuthors = (item.authorships || [])
+        .map(a => formatDisplayNameToApa(a.author?.display_name || a.raw_author_name || ""))
+        .filter(Boolean);
+
+      const year = item.publication_year ? String(item.publication_year) : "";
+      const title = stripHtml(item.title || item.display_name || "");
+      const venue = stripHtml(item.primary_location?.source?.display_name || "");
+      const volume = item.biblio?.volume || "";
+      const issue = item.biblio?.issue || "";
+      let pages = "";
+      if (item.biblio?.first_page) {
+        pages = item.biblio.last_page && item.biblio.last_page !== item.biblio.first_page
+          ? `${item.biblio.first_page}-${item.biblio.last_page}`
+          : item.biblio.first_page;
+      }
+      const rawDoi = item.doi || "";
+      const cleanDoi = rawDoi.replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").trim();
+      const url = cleanDoi ? `https://doi.org/${cleanDoi}` : (item.primary_location?.landing_page_url || "");
+
+      return {
+        source: "OpenAlex",
+        doi: cleanDoi.toLowerCase(),
+        authorShort: buildAuthorSummary(apaAuthors),
+        year,
+        title,
+        venue,
+        url,
+        citation: buildApaCitation({
+          fullAuthors: buildFullAuthorList(apaAuthors),
+          year, title, venue, volume, issue, pages, url
+        })
+      };
+    }
+
+    function extractDoi(text) {
+      const decoded = decodeURIComponent(text || "");
+      const match = decoded.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/);
+      if (!match) return null;
+      return match[0].replace(/[.,;)\]]+$/, "");
+    }
+
+    function setAutoFetchStatus(msg, type = "") {
+      const el = document.getElementById("autoFetchStatus");
+      el.textContent = msg;
+      el.className = "autofetch-status" + (type ? " " + type : "");
+    }
+
+    function applyFetchedStudy(item) {
+      if (item.authorShort) document.getElementById("studyAuthorInput").value = item.authorShort;
+      if (item.year) document.getElementById("studyYearInput").value = item.year;
+      if (item.title) document.getElementById("studyTitleInput").value = item.title;
+      if (item.citation) document.getElementById("studyCitationInput").value = item.citation;
+      if (item.url) document.getElementById("studyUrlInput").value = item.url;
+
+      document.getElementById("autoFetchResults").classList.remove("open");
+      setAutoFetchStatus(t("fetchFilled"), "ok");
+    }
+
+    function renderFetchResults(list) {
+      fetchedCandidates = list;
+      const container = document.getElementById("autoFetchResults");
+      container.innerHTML = list.map((item, idx) => `
+        <button type="button" class="fetch-result-item" data-fetch-idx="${idx}">
+          <div class="fetch-result-title">${escapeHtml(item.title || "—")}</div>
+          <div class="fetch-result-meta">
+            ${escapeHtml(item.authorShort || "—")}${item.year ? ` (${escapeHtml(item.year)})` : ""}${item.venue ? ` • ${escapeHtml(item.venue)}` : ""}
+          </div>
+        </button>
+      `).join("");
+      container.classList.add("open");
+    }
+
+    function updateScholarLink() {
+      const q = document.getElementById("autoFetchInput").value.trim();
+      const link = document.getElementById("scholarShortcut");
+      link.href = q
+        ? `https://scholar.google.com/scholar?q=${encodeURIComponent(q)}`
+        : "https://scholar.google.com";
+    }
+
+    async function runAutoFetch() {
+      const raw = document.getElementById("autoFetchInput").value.trim();
+      const btn = document.getElementById("autoFetchBtn");
+      const resultsEl = document.getElementById("autoFetchResults");
+      resultsEl.classList.remove("open");
+      resultsEl.innerHTML = "";
+      updateScholarLink();
+
+      if (!raw) {
+        setAutoFetchStatus(t("fetchEmpty"), "error");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = t("btnFetching");
+      setAutoFetchStatus(t("fetchSearching"));
+
+      try {
+        let doi = null;
+        try { doi = extractDoi(raw); } catch (_) {
+          const m = raw.match(/10\.\d{4,9}\/[-._;()/:A-Za-z0-9]+/);
+          doi = m ? m[0].replace(/[.,;)\]]+$/, "") : null;
+        }
+
+        // 1. DOI tespit edildiyse doğrudan tek kaydı çek
+        if (doi) {
+          let found = null;
+          try {
+            const crRes = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
+            if (crRes.ok) {
+              const crData = await crRes.json();
+              if (crData?.message) found = normalizeCrossrefItem(crData.message);
+            }
+          } catch (_) {}
+
+          if (!found) {
+            try {
+              const oaRes = await fetch(`https://api.openalex.org/works/https://doi.org/${encodeURIComponent(doi)}`);
+              if (oaRes.ok) {
+                const oaData = await oaRes.json();
+                if (oaData?.id) found = normalizeOpenAlexItem(oaData);
+              }
+            } catch (_) {}
+          }
+
+          if (found) {
+            applyFetchedStudy(found);
+          } else {
+            setAutoFetchStatus(t("fetchNotFound"), "error");
+          }
+          return;
+        }
+
+        // 2. Başlık veya yazar araması (Crossref + OpenAlex paralel)
+        const query = raw.replace(/^https?:\/\/[^\s]+/i, "").trim() || raw;
+        const [crSettled, oaSettled] = await Promise.allSettled([
+          fetch(`https://api.crossref.org/works?query=${encodeURIComponent(query)}&rows=5`)
+            .then(r => r.ok ? r.json() : null),
+          fetch(`https://api.openalex.org/works?search=${encodeURIComponent(query)}&per-page=5`)
+            .then(r => r.ok ? r.json() : null)
+        ]);
+
+        const combined = [];
+        const seen = new Set();
+
+        const pushUnique = (item) => {
+          if (!item || !item.title) return;
+          const key = item.doi || item.title.toLowerCase().replace(/[^a-z0-9çğıöşü]/gi, "").slice(0, 60);
+          if (seen.has(key)) return;
+          seen.add(key);
+          combined.push(item);
+        };
+
+        if (crSettled.status === "fulfilled" && Array.isArray(crSettled.value?.message?.items)) {
+          crSettled.value.message.items.map(normalizeCrossrefItem).forEach(pushUnique);
+        }
+        if (oaSettled.status === "fulfilled" && Array.isArray(oaSettled.value?.results)) {
+          oaSettled.value.results.map(normalizeOpenAlexItem).forEach(pushUnique);
+        }
+
+        const topResults = combined.slice(0, 6);
+        if (topResults.length === 0) {
+          setAutoFetchStatus(t("fetchNotFound"), "error");
+        } else {
+          setAutoFetchStatus(t("fetchChoose", topResults.length));
+          renderFetchResults(topResults);
+        }
+      } catch (_) {
+        setAutoFetchStatus(t("fetchError"), "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("btnAutoFetch");
+      }
+    }
+
+    document.getElementById("autoFetchBtn").addEventListener("click", runAutoFetch);
+    document.getElementById("autoFetchInput").addEventListener("input", updateScholarLink);
+    document.getElementById("autoFetchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        runAutoFetch();
+      }
+    });
+
+    document.getElementById("autoFetchResults").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-fetch-idx]");
+      if (!btn) return;
+      const item = fetchedCandidates[Number(btn.dataset.fetchIdx)];
+      if (item) applyFetchedStudy(item);
+    });
+
+    // === VERİ YÜKLEME VE HARİTA ===
+
+    async function initData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            sites = parsed;
+            applyLanguage();
+            return;
+          }
+        } catch (_) {}
+      }
+      applyLanguage();
+      await loadFromLiveJson(true);
+    }
+
+    async function loadFromLiveJson(silent = false) {
+      try {
+        const res = await fetch("./veriler.json?v=" + Date.now());
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          sites = data;
+          saveLocal();
+          renderAll();
+          if (!silent) showToast(t("toastLiveLoaded"));
+          return;
+        }
+      } catch (_) {
+        if (!silent) showToast(t("toastLiveMissing"));
+      }
+      renderAll();
+    }
+
+    function getMarkerBackground(site) {
+      const present = [];
+      const discSet = new Set((site.studies || []).map(s => s.discipline));
+      if (discSet.has("zoo")) present.push(DISC_META.zoo.color);
+      if (discSet.has("malako")) present.push(DISC_META.malako.color);
+      if (discSet.has("botanik")) present.push(DISC_META.botanik.color);
+
+      if (present.length === 0) return "#64748b";
+      if (present.length === 1) return present[0];
+      if (present.length === 2) {
+        return `conic-gradient(${present[0]} 0deg 180deg, ${present[1]} 180deg 360deg)`;
+      }
+      return `conic-gradient(${present[0]} 0deg 120deg, ${present[1]} 120deg 240deg, ${present[2]} 240deg 360deg)`;
+    }
+
+    function getFilteredSites() {
+      const loc = currentLang === "tr" ? "tr" : "en";
+      const q = document.getElementById("searchInput").value.trim().toLocaleLowerCase(loc);
+      const period = document.getElementById("periodFilter").value;
+
+      return sites.filter(site => {
+        if (period && !(site.periods || []).includes(period)) return false;
+
+        if (activeDisciplines.size > 0) {
+          const siteDiscs = new Set((site.studies || []).map(s => s.discipline));
+          let match = false;
+          for (const d of activeDisciplines) {
+            if (siteDiscs.has(d)) { match = true; break; }
+          }
+          if (!match) return false;
+        }
+
+        if (q) {
+          const inSite =
+            (site.name || "").toLocaleLowerCase(loc).includes(q) ||
+            (site.province || "").toLocaleLowerCase(loc).includes(q) ||
+            (site.description || "").toLocaleLowerCase(loc).includes(q);
+          const inStudies = (site.studies || []).some(st =>
+            (st.author || "").toLocaleLowerCase(loc).includes(q) ||
+            (st.title || "").toLocaleLowerCase(loc).includes(q) ||
+            (st.citation || "").toLocaleLowerCase(loc).includes(q) ||
+            String(st.year || "").includes(q)
+          );
+          if (!inSite && !inStudies) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderAll() {
+      markersLayer.clearLayers();
+      const filtered = getFilteredSites();
+
+      document.getElementById("siteCounter").textContent = t("siteCount", filtered.length);
+
+      const welcome = document.getElementById("welcomeCard");
+      if (sites.length === 0 && !welcomeDismissed) {
+        welcome.classList.add("visible");
+      } else {
+        welcome.classList.remove("visible");
+      }
+
+      filtered.forEach(site => {
+        const bg = getMarkerBackground(site);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="site-marker" style="background:${bg};"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+
+        const marker = L.marker([Number(site.lat), Number(site.lng)], { icon })
+          .bindTooltip(escapeHtml(site.name), { direction: "top", offset: [0, -10] });
+
+        marker.on("click", () => {
+          if (isPickingLocation) return;
+          openDrawer(site.id);
+        });
+
+        marker.addTo(markersLayer);
+      });
+
+      if (selectedSiteId) {
+        const stillExists = sites.find(s => s.id === selectedSiteId);
+        if (stillExists) renderDrawerContent(stillExists);
+        else closeDrawer();
+      }
+    }
+
+    // Çekmece İşlemleri
+    function openDrawer(siteId) {
+      selectedSiteId = siteId;
+      activeStudyTab = "all";
+      updateStudyTabUI();
+      const site = sites.find(s => s.id === siteId);
+      if (!site) return;
+      renderDrawerContent(site);
+      document.getElementById("siteDrawer").classList.add("open");
+    }
+
+    function closeDrawer() {
+      selectedSiteId = null;
+      document.getElementById("siteDrawer").classList.remove("open");
+    }
+
+    function updateStudyTabUI() {
+      document.querySelectorAll(".study-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === activeStudyTab);
+      });
+    }
+
+    function renderDrawerContent(site) {
+      document.getElementById("drawerName").textContent = site.name;
+      const coordsText = `${Number(site.lat).toFixed(4)}, ${Number(site.lng).toFixed(4)}`;
+      document.getElementById("drawerMeta").textContent = site.province
+        ? `${site.province} • ${coordsText}`
+        : coordsText;
+
+      const periodsEl = document.getElementById("drawerPeriods");
+      periodsEl.innerHTML = (site.periods && site.periods.length)
+        ? site.periods.map(p => `<span class="tag">${escapeHtml(periodLabel(p))}</span>`).join("")
+        : `<span class="tag">${escapeHtml(t("periodNotSpecified"))}</span>`;
+
+      const descEl = document.getElementById("drawerDesc");
+      if (site.description && site.description.trim()) {
+        descEl.textContent = site.description;
+        descEl.style.display = "block";
+      } else {
+        descEl.style.display = "none";
+      }
+
+      const allStudies = site.studies || [];
+      document.getElementById("studiesHeading").textContent = t("studiesHeading", allStudies.length);
+
+      const filteredStudies = activeStudyTab === "all"
+        ? allStudies
+        : allStudies.filter(s => s.discipline === activeStudyTab);
+
+      const listEl = document.getElementById("studyList");
+      if (filteredStudies.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">${escapeHtml(t("emptyStudies"))}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filteredStudies.map(st => {
+        const meta = DISC_META[st.discipline] || DISC_META.zoo;
+        const safeUrl = (st.url && /^https?:\/\//i.test(st.url)) ? st.url : "";
+        return `
+          <div class="study-card">
+            <div class="study-top">
+              <span class="disc-badge ${meta.badgeClass}">${escapeHtml(discLabel(st.discipline))}</span>
+              <span class="study-period">${escapeHtml(st.author)} (${escapeHtml(st.year)})${st.period ? " • " + escapeHtml(periodLabel(st.period)) : ""}</span>
+            </div>
+            <div class="study-title">${escapeHtml(st.title)}</div>
+            <div class="study-citation">${escapeHtml(st.citation)}</div>
+            <div class="study-footer">
+              ${safeUrl ? `<a class="study-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("viewPub"))}</a>` : ""}
+              <div class="study-btns">
+                <button class="btn btn-sm" type="button" data-action="copy" data-id="${st.id}">${escapeHtml(t("copy"))}</button>
+                <button class="btn btn-sm" type="button" data-action="edit-study" data-id="${st.id}">${escapeHtml(t("edit"))}</button>
+                <button class="btn btn-danger btn-sm" type="button" data-action="delete-study" data-id="${st.id}">${escapeHtml(t("delete"))}</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Yerleşim Modalı
+    function openSiteModal(site = null) {
+      document.getElementById("siteIdInput").value = site ? site.id : "";
+      document.getElementById("siteModalTitle").textContent = site ? t("modalSiteEdit") : t("modalSiteAdd");
+      document.getElementById("siteNameInput").value = site ? site.name : "";
+      document.getElementById("siteProvinceInput").value = site ? (site.province || "") : "";
+      document.getElementById("siteLatInput").value = site ? site.lat : "";
+      document.getElementById("siteLngInput").value = site ? site.lng : "";
+      document.getElementById("siteDescInput").value = site ? (site.description || "") : "";
+
+      const selectedPeriods = new Set(site ? (site.periods || []) : []);
+      periodContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.checked = selectedPeriods.has(cb.value);
+      });
+
+      document.getElementById("siteModalBackdrop").classList.add("open");
+    }
+
+    function closeSiteModal() {
+      document.getElementById("siteModalBackdrop").classList.remove("open");
+    }
+
+    // Haritadan Konum Seçimi
+    document.getElementById("pickOnMapBtn").addEventListener("click", () => {
+      isPickingLocation = true;
+      document.getElementById("siteModalBackdrop").classList.remove("open");
+      document.getElementById("map").classList.add("picking-mode");
+      document.getElementById("pickBanner").classList.add("visible");
+    });
+
+    function stopPicking(reopenModal = true) {
+      isPickingLocation = false;
+      document.getElementById("map").classList.remove("picking-mode");
+      document.getElementById("pickBanner").classList.remove("visible");
+      if (reopenModal) document.getElementById("siteModalBackdrop").classList.add("open");
+    }
+
+    document.getElementById("cancelPickBtn").addEventListener("click", () => stopPicking(true));
+
+    map.on("click", (e) => {
+      if (!isPickingLocation) return;
+      document.getElementById("siteLatInput").value = e.latlng.lat.toFixed(5);
+      document.getElementById("siteLngInput").value = e.latlng.lng.toFixed(5);
+      stopPicking(true);
+      showToast(t("toastLocationPicked"));
+    });
+
+    // Yerleşim Kaydet
+    document.getElementById("siteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("siteIdInput").value;
+      const name = document.getElementById("siteNameInput").value.trim();
+      const province = document.getElementById("siteProvinceInput").value.trim();
+      const lat = parseFloat(document.getElementById("siteLatInput").value);
+      const lng = parseFloat(document.getElementById("siteLngInput").value);
+      const description = document.getElementById("siteDescInput").value.trim();
+      const periods = Array.from(periodContainer.querySelectorAll("input:checked")).map(cb => cb.value);
+
+      if (!name || isNaN(lat) || isNaN(lng)) return;
+
+      if (id) {
+        const idx = sites.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          sites[idx] = { ...sites[idx], name, province, lat, lng, periods, description };
+          showToast(t("toastSiteUpdated"));
+        }
+      } else {
+        const newSite = { id: uid(), name, province, lat, lng, periods, description, studies: [] };
+        sites.push(newSite);
+        selectedSiteId = newSite.id;
+        showToast(t("toastSiteAdded"));
+        map.setView([lat, lng], Math.max(map.getZoom(), 8));
+      }
+
+      saveLocal();
+      closeSiteModal();
+      renderAll();
+      if (selectedSiteId) openDrawer(selectedSiteId);
+    });
+
+    // Çalışma Modalı
+    function openStudyModal(study = null) {
+      document.getElementById("autoFetchInput").value = "";
+      document.getElementById("autoFetchResults").innerHTML = "";
+      document.getElementById("autoFetchResults").classList.remove("open");
+      setAutoFetchStatus("");
+      updateScholarLink();
+
+      document.getElementById("studyIdInput").value = study ? study.id : "";
+      document.getElementById("studyModalTitle").textContent = study ? t("modalStudyEdit") : t("modalStudyAdd");
+      document.getElementById("studyDiscInput").value = study ? study.discipline : "zoo";
+      document.getElementById("studyPeriodInput").value = study ? (study.period || "") : "";
+      document.getElementById("studyAuthorInput").value = study ? study.author : "";
+      document.getElementById("studyYearInput").value = study ? study.year : "";
+      document.getElementById("studyTitleInput").value = study ? study.title : "";
+      document.getElementById("studyCitationInput").value = study ? study.citation : "";
+      document.getElementById("studyUrlInput").value = study ? (study.url || "") : "";
+      document.getElementById("studyModalBackdrop").classList.add("open");
+    }
+
+    function closeStudyModal() {
+      document.getElementById("studyModalBackdrop").classList.remove("open");
+    }
+
+    document.getElementById("studyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+
+      const studyId = document.getElementById("studyIdInput").value;
+      const studyData = {
+        id: studyId || uid(),
+        discipline: document.getElementById("studyDiscInput").value,
+        period: document.getElementById("studyPeriodInput").value,
+        author: document.getElementById("studyAuthorInput").value.trim(),
+        year: document.getElementById("studyYearInput").value.trim(),
+        title: document.getElementById("studyTitleInput").value.trim(),
+        citation: document.getElementById("studyCitationInput").value.trim(),
+        url: document.getElementById("studyUrlInput").value.trim()
+      };
+
+      if (!site.studies) site.studies = [];
+      if (studyId) {
+        const idx = site.studies.findIndex(st => st.id === studyId);
+        if (idx !== -1) site.studies[idx] = studyData;
+        showToast(t("toastStudyUpdated"));
+      } else {
+        site.studies.push(studyData);
+        showToast(t("toastStudyAdded"));
+      }
+
+      saveLocal();
+      closeStudyModal();
+      renderAll();
+    });
+
+    // Çalışma Kartı Aksiyonları
+    document.getElementById("studyList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const studyId = btn.dataset.id;
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+      const study = (site.studies || []).find(st => st.id === studyId);
+      if (!study) return;
+
+      if (action === "copy") {
+        navigator.clipboard.writeText(study.citation)
+          .then(() => showToast(t("toastCopied")))
+          .catch(() => showToast(t("toastCopyFail")));
+      } else if (action === "edit-study") {
+        openStudyModal(study);
+      } else if (action === "delete-study") {
+        if (confirm(t("confirmDeleteStudy"))) {
+          site.studies = site.studies.filter(st => st.id !== studyId);
+          saveLocal();
+          renderAll();
+          showToast(t("toastStudyDeleted"));
+        }
+      }
+    });
+
+    // Filtre ve Buton Olayları
+    document.getElementById("searchInput").addEventListener("input", renderAll);
+    document.getElementById("periodFilter").addEventListener("change", renderAll);
+
+    document.querySelectorAll(".chip[data-disc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.disc;
+        if (activeDisciplines.has(d)) {
+          activeDisciplines.delete(d);
+          btn.classList.remove("active");
+        } else {
+          activeDisciplines.add(d);
+          btn.classList.add("active");
+        }
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".study-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStudyTab = btn.dataset.tab;
+        updateStudyTabUI();
+        const site = sites.find(s => s.id === selectedSiteId);
+        if (site) renderDrawerContent(site);
+      });
+    });
+
+    document.getElementById("addSiteBtn").addEventListener("click", () => openSiteModal(null));
+    document.getElementById("welcomeAddBtn").addEventListener("click", () => openSiteModal(null));
+    document.getElementById("welcomeCloseBtn").addEventListener("click", () => {
+      welcomeDismissed = true;
+      document.getElementById("welcomeCard").classList.remove("visible");
+    });
+
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    document.getElementById("closeSiteModal").addEventListener("click", closeSiteModal);
+    document.getElementById("cancelSiteModal").addEventListener("click", closeSiteModal);
+    document.getElementById("closeStudyModal").addEventListener("click", closeStudyModal);
+    document.getElementById("cancelStudyModal").addEventListener("click", closeStudyModal);
+
+    document.getElementById("addStudyBtn").addEventListener("click", () => openStudyModal(null));
+    document.getElementById("editSiteBtn").addEventListener("click", () => {
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (site) openSiteModal(site);
+    });
+    document.getElementById("deleteSiteBtn").addEventListener("click", () => {
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+      if (confirm(t("confirmDeleteSite", site.name))) {
+        sites = sites.filter(s => s.id !== site.id);
+        saveLocal();
+        closeDrawer();
+        renderAll();
+        showToast(t("toastSiteDeleted"));
+      }
+    });
+
+    // Veri Yönetimi Menüsü
+    const dataMenu = document.getElementById("dataMenu");
+    document.getElementById("dataMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      dataMenu.classList.toggle("open");
+    });
+    document.addEventListener("click", () => dataMenu.classList.remove("open"));
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(sites, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "veriler.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(t("toastExported"));
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("jsonFileInput").click();
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          sites = parsed;
+          saveLocal();
+          renderAll();
+          showToast(t("toastImported", sites.length));
+        } catch (_) {
+          showToast(t("toastInvalidJson"));
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("reloadLiveBtn").addEventListener("click", () => loadFromLiveJson(false));
+
+    document.getElementById("clearDataBtn").addEventListener("click", () => {
+      if (confirm(t("confirmClearData"))) {
+        sites = [];
+        localStorage.removeItem(STORAGE_KEY);
+        closeDrawer();
+        welcomeDismissed = false;
+        renderAll();
+        showToast(t("toastCleared"));
+      }
+    });
+
+    // Başlat
+    initData();
+  </script>
+</body>
+</html>
