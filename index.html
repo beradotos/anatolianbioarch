@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anadolu Arkeobiyoloji Atlası</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #faf9f6;
+      --surface: #ffffff;
+      --border: #e5e2dc;
+      --text: #1f2421;
+      --muted: #666c68;
+      --zoo: #c85a32;       /* Zooarkeoloji - Terracotta */
+      --malako: #2b6cb0;    /* Arkeomalakoloji - Ege Mavisi */
+      --botanik: #4a7c59;   /* Arkeobotanik - Zeytin Yeşili */
+      --neutral: #64748b;
+      --danger: #b91c1c;
+      --shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Üst Bar */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      z-index: 1000;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      min-width: 190px;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .brand span {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex: 1;
+      justify-content: center;
+    }
+
+    .search-input, .period-select {
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input { width: 190px; }
+    .search-input:focus, .period-select:focus {
+      border-color: #999;
+      background: #fff;
+    }
+
+    .discipline-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+
+    .chip .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .chip[data-disc="zoo"].active { background: var(--zoo); border-color: var(--zoo); color: #fff; }
+    .chip[data-disc="malako"].active { background: var(--malako); border-color: var(--malako); color: #fff; }
+    .chip[data-disc="botanik"].active { background: var(--botanik); border-color: var(--botanik); color: #fff; }
+    .chip.active .dot { background: #fff !important; }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover { background: #f3f1ec; }
+
+    .btn-primary {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .btn-primary:hover { background: #333a36; }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #f3d0d0;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+
+    .btn-sm {
+      height: 28px;
+      padding: 0 9px;
+      font-size: 12px;
+    }
+
+    /* Veri Yönetimi Menüsü */
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: 40px;
+      width: 230px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 1500;
+    }
+
+    .dropdown-menu.open { display: flex; }
+
+    .dropdown-item {
+      width: 100%;
+      text-align: left;
+      background: none;
+      border: none;
+      padding: 9px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .dropdown-item:hover { background: #f4f2ed; }
+    .dropdown-item.danger { color: var(--danger); }
+    .dropdown-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* Harita Alanı */
+    .map-wrapper {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #eceae4;
+    }
+
+    #map.picking-mode {
+      cursor: crosshair !important;
+    }
+
+    /* Haritadan Seçim Bandı */
+    .pick-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      z-index: 1200;
+      box-shadow: var(--shadow);
+    }
+
+    .pick-banner.visible { display: flex; }
+    .pick-banner button {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* Boş Durum Karşılama Kartı */
+    .welcome-card {
+      position: absolute;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(440px, calc(100vw - 32px));
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      z-index: 900;
+      display: none;
+    }
+
+    .welcome-card.visible { display: block; }
+    .welcome-card h2 { font-size: 15px; margin-bottom: 6px; }
+    .welcome-card p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; }
+    .welcome-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Alt Sol Sayaç ve Lejant */
+    .map-legend {
+      position: absolute;
+      bottom: 18px;
+      left: 14px;
+      background: rgba(255,255,255,0.94);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      z-index: 800;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    /* Özel Harita İşaretçisi */
+    .site-marker {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.32);
+      transition: transform 0.15s ease;
+    }
+
+    .site-marker:hover { transform: scale(1.25); }
+
+    /* Sağ Detay Çekmecesi */
+    .drawer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: min(440px, 100vw);
+      height: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -8px 0 28px rgba(0,0,0,0.08);
+      transform: translateX(100%);
+      transition: transform 0.24s ease;
+      z-index: 1100;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .drawer-title h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .drawer-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .close-btn:hover { background: #f2f0eb; color: var(--text); }
+
+    .drawer-body {
+      padding: 16px 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .period-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #f2f0ea;
+      color: #444;
+      font-weight: 500;
+    }
+
+    .site-desc {
+      font-size: 13.5px;
+      color: #3d423f;
+      line-height: 1.55;
+    }
+
+    .site-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .studies-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .studies-header h3 { font-size: 14px; font-weight: 700; }
+
+    .study-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .study-tab {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .study-tab.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .study-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .study-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .study-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .disc-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+    }
+
+    .disc-zoo { background: var(--zoo); }
+    .disc-malako { background: var(--malako); }
+    .disc-botanik { background: var(--botanik); }
+
+    .study-period {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .study-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .study-citation {
+      font-size: 13px;
+      line-height: 1.5;
+      color: #2f3431;
+      background: #fff;
+      border: 1px solid #ebe8e1;
+      padding: 8px 10px;
+      border-radius: 6px;
+      word-break: break-word;
+    }
+
+    .study-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .study-link {
+      font-size: 12px;
+      color: var(--malako);
+      text-decoration: none;
+    }
+    .study-link:hover { text-decoration: underline; }
+
+    .study-btns {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--muted);
+      font-size: 13px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+
+    /* Modallar */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 24, 22, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      width: min(520px, 100%);
+      max-height: 90vh;
+      border-radius: 14px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 { font-size: 16px; font-weight: 700; }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #363c38;
+    }
+
+    input[type="text"], input[type="number"], input[type="url"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #666;
+      background: #fff;
+    }
+
+    textarea { resize: vertical; min-height: 78px; }
+
+    .period-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .period-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      background: var(--bg);
+      user-select: none;
+    }
+
+    .period-option input { width: auto; accent-color: var(--text); }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--bg);
+    }
+
+    /* Bildirim (Toast) */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: var(--text);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: all 0.2s ease;
+      z-index: 3000;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 768px) {
+      header { padding: 8px 12px; gap: 8px; }
+      .search-input { width: 100%; }
+      .controls { justify-content: flex-start; }
+      .map-legend { bottom: 10px; left: 10px; right: 10px; font-size: 11px; gap: 8px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>Anadolu Arkeobiyoloji Atlası</h1>
+      <span>Zooarkeoloji • Arkeomalakoloji • Arkeobotanik</span>
+    </div>
+
+    <div class="controls">
+      <input type="text" id="searchInput" class="search-input" placeholder="Yerleşim, il veya yazar ara..." />
+
+      <select id="periodFilter" class="period-select" aria-label="Dönem filtresi">
+        <option value="">Tüm Dönemler</option>
+        <option value="Paleolitik">Paleolitik</option>
+        <option value="Epipaleolitik">Epipaleolitik</option>
+        <option value="Neolitik">Neolitik</option>
+        <option value="Kalkolitik">Kalkolitik</option>
+        <option value="Tunç Çağı">Tunç Çağı</option>
+        <option value="Demir Çağı">Demir Çağı</option>
+        <option value="Klasik / Helenistik">Klasik / Helenistik</option>
+        <option value="Roma">Roma</option>
+        <option value="Geç Roma">Geç Roma</option>
+      </select>
+
+      <div class="discipline-filters">
+        <button class="chip" data-disc="zoo" type="button">
+          <span class="dot" style="background: var(--zoo)"></span>Zooarkeoloji
+        </button>
+        <button class="chip" data-disc="malako" type="button">
+          <span class="dot" style="background: var(--malako)"></span>Arkeomalakoloji
+        </button>
+        <button class="chip" data-disc="botanik" type="button">
+          <span class="dot" style="background: var(--botanik)"></span>Arkeobotanik
+        </button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="addSiteBtn" type="button">+ Yerleşim Ekle</button>
+
+      <div class="dropdown">
+        <button class="btn" id="dataMenuBtn" type="button">Veri Yönetimi ▾</button>
+        <div class="dropdown-menu" id="dataMenu">
+          <button class="dropdown-item" id="exportJsonBtn" type="button">⬇ veriler.json İndir</button>
+          <button class="dropdown-item" id="importJsonBtn" type="button">⬆ veriler.json Yükle</button>
+          <button class="dropdown-item" id="reloadLiveBtn" type="button">↻ Yayındaki veriler.json'u Çek</button>
+          <div class="dropdown-divider"></div>
+          <button class="dropdown-item danger" id="clearDataBtn" type="button">✕ Tüm Yerel Veriyi Temizle</button>
+        </div>
+      </div>
+      <input type="file" id="jsonFileInput" accept=".json,application/json" style="display:none" />
+    </div>
+  </header>
+
+  <div class="map-wrapper">
+    <div id="map"></div>
+
+    <div class="pick-banner" id="pickBanner">
+      <span>Haritada yerleşimin konumuna tıklayın</span>
+      <button type="button" id="cancelPickBtn">İptal</button>
+    </div>
+
+    <div class="welcome-card" id="welcomeCard">
+      <h2>Atlasınız Veri Girişine Hazır</h2>
+      <p>
+        Henüz kayıtlı yerleşim bulunmuyor. İlk yerleşiminizi haritadan konum seçerek ekleyebilir,
+        ardından <strong>Veri Yönetimi → veriler.json İndir</strong> ile verilerinizi GitHub deponuza yükleyebilirsiniz.
+      </p>
+      <div class="welcome-actions">
+        <button class="btn btn-primary" id="welcomeAddBtn" type="button">+ İlk Yerleşimi Ekle</button>
+        <button class="btn" id="welcomeCloseBtn" type="button">Kapat</button>
+      </div>
+    </div>
+
+    <div class="map-legend">
+      <strong id="siteCounter" style="color: var(--text)">0 yerleşim</strong>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--zoo)"></span>Zooarkeoloji</span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--malako)"></span>Arkeomalakoloji</span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--botanik)"></span>Arkeobotanik</span>
+      <span class="legend-item"><span class="legend-dot" style="background: var(--neutral)"></span>Çalışma Yok</span>
+    </div>
+
+    <!-- Sağ Detay Çekmecesi -->
+    <aside class="drawer" id="siteDrawer">
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <h2 id="drawerName">Yerleşim Adı</h2>
+          <div class="drawer-meta" id="drawerMeta">İl • Koordinat</div>
+        </div>
+        <button class="close-btn" id="closeDrawerBtn" type="button" aria-label="Kapat">&times;</button>
+      </div>
+
+      <div class="drawer-body">
+        <div class="period-tags" id="drawerPeriods"></div>
+        <p class="site-desc" id="drawerDesc" style="display:none"></p>
+
+        <div class="site-toolbar">
+          <button class="btn btn-primary btn-sm" id="addStudyBtn" type="button">+ Çalışma / Kaynak Ekle</button>
+          <button class="btn btn-sm" id="editSiteBtn" type="button">Yerleşimi Düzenle</button>
+          <button class="btn btn-danger btn-sm" id="deleteSiteBtn" type="button">Sil</button>
+        </div>
+
+        <div class="studies-header">
+          <h3 id="studiesHeading">Çalışmalar ve Kaynakça</h3>
+        </div>
+
+        <div class="study-tabs" id="studyTabs">
+          <button class="study-tab active" data-tab="all" type="button">Tümü</button>
+          <button class="study-tab" data-tab="zoo" type="button">Zooarkeoloji</button>
+          <button class="study-tab" data-tab="malako" type="button">Arkeomalakoloji</button>
+          <button class="study-tab" data-tab="botanik" type="button">Arkeobotanik</button>
+        </div>
+
+        <div class="study-list" id="studyList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Yerleşim Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="siteModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="siteModalTitle">Yeni Yerleşim Ekle</h3>
+        <button class="close-btn" id="closeSiteModal" type="button">&times;</button>
+      </div>
+      <form id="siteForm">
+        <div class="modal-body">
+          <input type="hidden" id="siteIdInput" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="siteNameInput">Yerleşim Adı *</label>
+              <input type="text" id="siteNameInput" required placeholder="Örn: Gordion, Uğurlu Höyük..." />
+            </div>
+            <div class="form-group">
+              <label for="siteProvinceInput">İl / Bölge</label>
+              <input type="text" id="siteProvinceInput" placeholder="Örn: Ankara, Çanakkale..." />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label>Konum (Enlem / Boylam) *</label>
+              <button type="button" class="btn btn-sm" id="pickOnMapBtn">📍 Haritadan Konum Seç</button>
+            </div>
+            <div class="form-row">
+              <input type="number" step="any" id="siteLatInput" required placeholder="Enlem (Örn: 39.6503)" />
+              <input type="number" step="any" id="siteLngInput" required placeholder="Boylam (Örn: 31.9942)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Dönemler</label>
+            <div class="period-grid" id="periodCheckboxes"></div>
+          </div>
+
+          <div class="form-group">
+            <label for="siteDescInput">Kısa Not / Açıklama (İsteğe bağlı)</label>
+            <textarea id="siteDescInput" placeholder="Yerleşim hakkında kısa bilgi..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelSiteModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Çalışma / Kaynak Ekle / Düzenle Modalı -->
+  <div class="modal-backdrop" id="studyModalBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studyModalTitle">Çalışma / Kaynak Ekle</h3>
+        <button class="close-btn" id="closeStudyModal" type="button">&times;</button>
+      </div>
+      <form id="studyForm">
+        <div class="modal-body">
+          <input type="hidden" id="studyIdInput" />
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="studyDiscInput">Disiplin *</label>
+              <select id="studyDiscInput" required>
+                <option value="zoo">Zooarkeoloji</option>
+                <option value="malako">Arkeomalakoloji</option>
+                <option value="botanik">Arkeobotanik</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="studyPeriodInput">İlgili Dönem (İsteğe bağlı)</label>
+              <select id="studyPeriodInput">
+                <option value="">Belirtilmedi</option>
+                <option value="Paleolitik">Paleolitik</option>
+                <option value="Epipaleolitik">Epipaleolitik</option>
+                <option value="Neolitik">Neolitik</option>
+                <option value="Kalkolitik">Kalkolitik</option>
+                <option value="Tunç Çağı">Tunç Çağı</option>
+                <option value="Demir Çağı">Demir Çağı</option>
+                <option value="Klasik / Helenistik">Klasik / Helenistik</option>
+                <option value="Roma">Roma</option>
+                <option value="Geç Roma">Geç Roma</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="studyAuthorInput">Yazar(lar) *</label>
+              <input type="text" id="studyAuthorInput" required placeholder="Örn: Karadeniz, B." />
+            </div>
+            <div class="form-group">
+              <label for="studyYearInput">Yıl *</label>
+              <input type="text" id="studyYearInput" required placeholder="Örn: 2024" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="studyTitleInput">Çalışma Başlığı / Konusu *</label>
+            <input type="text" id="studyTitleInput" required placeholder="Çalışmanın adı veya kısa başlığı" />
+          </div>
+
+          <div class="form-group">
+            <label for="studyCitationInput">Tam Kaynakça *</label>
+            <textarea id="studyCitationInput" required placeholder="Yazar, A. (Yıl). Çalışma başlığı. Dergi/Kitap Adı, Cilt(Sayı), Sayfa aralığı."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="studyUrlInput">DOI / Yayın Bağlantısı (İsteğe bağlı)</label>
+            <input type="url" id="studyUrlInput" placeholder="https://doi.org/..." />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelStudyModal">İptal</button>
+          <button type="submit" class="btn btn-primary">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const STORAGE_KEY = "anadolu_arkeobiyoloji_atlas_v1";
+    const PERIODS = [
+      "Paleolitik", "Epipaleolitik", "Neolitik", "Kalkolitik",
+      "Tunç Çağı", "Demir Çağı", "Klasik / Helenistik", "Roma", "Geç Roma"
+    ];
+    const DISC_META = {
+      zoo: { label: "Zooarkeoloji", color: "#c85a32", badgeClass: "disc-zoo" },
+      malako: { label: "Arkeomalakoloji", color: "#2b6cb0", badgeClass: "disc-malako" },
+      botanik: { label: "Arkeobotanik", color: "#4a7c59", badgeClass: "disc-botanik" }
+    };
+
+    let sites = [];
+    let activeDisciplines = new Set();
+    let selectedSiteId = null;
+    let activeStudyTab = "all";
+    let isPickingLocation = false;
+    let welcomeDismissed = false;
+    let markersLayer = null;
+
+    // Haritayı Başlat
+    const map = L.map("map", { zoomControl: true }).setView([39.05, 35.2], 6);
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      subdomains: "abcd",
+      maxZoom: 18
+    }).addTo(map);
+    markersLayer = L.layerGroup().addTo(map);
+
+    // Yardımcılar
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(sites));
+      } catch (e) {
+        console.warn("LocalStorage yazılamadı:", e);
+      }
+    }
+
+    // Başlangıç Verisi Yükleme (Önce yerel kayıt, yoksa yayındaki veriler.json)
+    async function initData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            sites = parsed;
+            renderAll();
+            return;
+          }
+        } catch (_) {}
+      }
+      await loadFromLiveJson(true);
+    }
+
+    async function loadFromLiveJson(silent = false) {
+      try {
+        const res = await fetch("./veriler.json?v=" + Date.now());
+        if (!res.ok) throw new Error("Dosya bulunamadı");
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          sites = data;
+          saveLocal();
+          renderAll();
+          if (!silent) showToast("Yayındaki veriler.json yüklendi.");
+          return;
+        }
+      } catch (_) {
+        if (!silent) showToast("Sunucuda veriler.json bulunamadı.");
+      }
+      renderAll();
+    }
+
+    // İşaretçi Rengi (Çoklu disiplin destekli)
+    function getMarkerBackground(site) {
+      const present = [];
+      const discSet = new Set((site.studies || []).map(s => s.discipline));
+      if (discSet.has("zoo")) present.push(DISC_META.zoo.color);
+      if (discSet.has("malako")) present.push(DISC_META.malako.color);
+      if (discSet.has("botanik")) present.push(DISC_META.botanik.color);
+
+      if (present.length === 0) return "#64748b";
+      if (present.length === 1) return present[0];
+      if (present.length === 2) {
+        return `conic-gradient(${present[0]} 0deg 180deg, ${present[1]} 180deg 360deg)`;
+      }
+      return `conic-gradient(${present[0]} 0deg 120deg, ${present[1]} 120deg 240deg, ${present[2]} 240deg 360deg)`;
+    }
+
+    // Filtreleme
+    function getFilteredSites() {
+      const q = document.getElementById("searchInput").value.trim().toLocaleLowerCase("tr");
+      const period = document.getElementById("periodFilter").value;
+
+      return sites.filter(site => {
+        if (period && !(site.periods || []).includes(period)) return false;
+
+        if (activeDisciplines.size > 0) {
+          const siteDiscs = new Set((site.studies || []).map(s => s.discipline));
+          let match = false;
+          for (const d of activeDisciplines) {
+            if (siteDiscs.has(d)) { match = true; break; }
+          }
+          if (!match) return false;
+        }
+
+        if (q) {
+          const inSite =
+            (site.name || "").toLocaleLowerCase("tr").includes(q) ||
+            (site.province || "").toLocaleLowerCase("tr").includes(q) ||
+            (site.description || "").toLocaleLowerCase("tr").includes(q);
+          const inStudies = (site.studies || []).some(st =>
+            (st.author || "").toLocaleLowerCase("tr").includes(q) ||
+            (st.title || "").toLocaleLowerCase("tr").includes(q) ||
+            (st.citation || "").toLocaleLowerCase("tr").includes(q) ||
+            String(st.year || "").includes(q)
+          );
+          if (!inSite && !inStudies) return false;
+        }
+        return true;
+      });
+    }
+
+    // Haritayı ve Arayüzü Çiz
+    function renderAll() {
+      markersLayer.clearLayers();
+      const filtered = getFilteredSites();
+
+      document.getElementById("siteCounter").textContent = `${filtered.length} yerleşim`;
+
+      const welcome = document.getElementById("welcomeCard");
+      if (sites.length === 0 && !welcomeDismissed) {
+        welcome.classList.add("visible");
+      } else {
+        welcome.classList.remove("visible");
+      }
+
+      filtered.forEach(site => {
+        const bg = getMarkerBackground(site);
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="site-marker" style="background:${bg};"></div>`,
+          iconSize: [18, 18],
+          iconAnchor: [9, 9]
+        });
+
+        const marker = L.marker([Number(site.lat), Number(site.lng)], { icon })
+          .bindTooltip(escapeHtml(site.name), { direction: "top", offset: [0, -10] });
+
+        marker.on("click", () => {
+          if (isPickingLocation) return;
+          openDrawer(site.id);
+        });
+
+        marker.addTo(markersLayer);
+      });
+
+      if (selectedSiteId) {
+        const stillExists = sites.find(s => s.id === selectedSiteId);
+        if (stillExists) renderDrawerContent(stillExists);
+        else closeDrawer();
+      }
+    }
+
+    // Çekmece (Drawer) İşlemleri
+    function openDrawer(siteId) {
+      selectedSiteId = siteId;
+      activeStudyTab = "all";
+      updateStudyTabUI();
+      const site = sites.find(s => s.id === siteId);
+      if (!site) return;
+      renderDrawerContent(site);
+      document.getElementById("siteDrawer").classList.add("open");
+    }
+
+    function closeDrawer() {
+      selectedSiteId = null;
+      document.getElementById("siteDrawer").classList.remove("open");
+    }
+
+    function updateStudyTabUI() {
+      document.querySelectorAll(".study-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === activeStudyTab);
+      });
+    }
+
+    function renderDrawerContent(site) {
+      document.getElementById("drawerName").textContent = site.name;
+      const coordsText = `${Number(site.lat).toFixed(4)}, ${Number(site.lng).toFixed(4)}`;
+      document.getElementById("drawerMeta").textContent = site.province
+        ? `${site.province} • ${coordsText}`
+        : coordsText;
+
+      const periodsEl = document.getElementById("drawerPeriods");
+      periodsEl.innerHTML = (site.periods && site.periods.length)
+        ? site.periods.map(p => `<span class="tag">${escapeHtml(p)}</span>`).join("")
+        : `<span class="tag">Dönem belirtilmedi</span>`;
+
+      const descEl = document.getElementById("drawerDesc");
+      if (site.description && site.description.trim()) {
+        descEl.textContent = site.description;
+        descEl.style.display = "block";
+      } else {
+        descEl.style.display = "none";
+      }
+
+      const allStudies = site.studies || [];
+      document.getElementById("studiesHeading").textContent = `Çalışmalar ve Kaynakça (${allStudies.length})`;
+
+      const filteredStudies = activeStudyTab === "all"
+        ? allStudies
+        : allStudies.filter(s => s.discipline === activeStudyTab);
+
+      const listEl = document.getElementById("studyList");
+      if (filteredStudies.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">Bu kategoride henüz çalışma eklenmedi.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filteredStudies.map(st => {
+        const meta = DISC_META[st.discipline] || DISC_META.zoo;
+        const safeUrl = (st.url && /^https?:\/\//i.test(st.url)) ? st.url : "";
+        return `
+          <div class="study-card">
+            <div class="study-top">
+              <span class="disc-badge ${meta.badgeClass}">${meta.label}</span>
+              <span class="study-period">${escapeHtml(st.author)} (${escapeHtml(st.year)})${st.period ? " • " + escapeHtml(st.period) : ""}</span>
+            </div>
+            <div class="study-title">${escapeHtml(st.title)}</div>
+            <div class="study-citation">${escapeHtml(st.citation)}</div>
+            <div class="study-footer">
+              ${safeUrl ? `<a class="study-link" href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer">Yayına Git ↗</a>` : ""}
+              <div class="study-btns">
+                <button class="btn btn-sm" type="button" data-action="copy" data-id="${st.id}">Kopyala</button>
+                <button class="btn btn-sm" type="button" data-action="edit-study" data-id="${st.id}">Düzenle</button>
+                <button class="btn btn-danger btn-sm" type="button" data-action="delete-study" data-id="${st.id}">Sil</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // Dönem Checkbox'larını Oluştur
+    const periodContainer = document.getElementById("periodCheckboxes");
+    PERIODS.forEach(p => {
+      const label = document.createElement("label");
+      label.className = "period-option";
+      label.innerHTML = `<input type="checkbox" value="${p}"> <span>${p}</span>`;
+      periodContainer.appendChild(label);
+    });
+
+    // Yerleşim Modalı Aç / Kapa
+    function openSiteModal(site = null) {
+      document.getElementById("siteModalTitle").textContent = site ? "Yerleşimi Düzenle" : "Yeni Yerleşim Ekle";
+      document.getElementById("siteIdInput").value = site ? site.id : "";
+      document.getElementById("siteNameInput").value = site ? site.name : "";
+      document.getElementById("siteProvinceInput").value = site ? (site.province || "") : "";
+      document.getElementById("siteLatInput").value = site ? site.lat : "";
+      document.getElementById("siteLngInput").value = site ? site.lng : "";
+      document.getElementById("siteDescInput").value = site ? (site.description || "") : "";
+
+      const selectedPeriods = new Set(site ? (site.periods || []) : []);
+      periodContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.checked = selectedPeriods.has(cb.value);
+      });
+
+      document.getElementById("siteModalBackdrop").classList.add("open");
+    }
+
+    function closeSiteModal() {
+      document.getElementById("siteModalBackdrop").classList.remove("open");
+    }
+
+    // Haritadan Konum Seçimi
+    document.getElementById("pickOnMapBtn").addEventListener("click", () => {
+      isPickingLocation = true;
+      document.getElementById("siteModalBackdrop").classList.remove("open");
+      document.getElementById("map").classList.add("picking-mode");
+      document.getElementById("pickBanner").classList.add("visible");
+    });
+
+    function stopPicking(reopenModal = true) {
+      isPickingLocation = false;
+      document.getElementById("map").classList.remove("picking-mode");
+      document.getElementById("pickBanner").classList.remove("visible");
+      if (reopenModal) document.getElementById("siteModalBackdrop").classList.add("open");
+    }
+
+    document.getElementById("cancelPickBtn").addEventListener("click", () => stopPicking(true));
+
+    map.on("click", (e) => {
+      if (!isPickingLocation) return;
+      document.getElementById("siteLatInput").value = e.latlng.lat.toFixed(5);
+      document.getElementById("siteLngInput").value = e.latlng.lng.toFixed(5);
+      stopPicking(true);
+      showToast("Konum haritadan alındı.");
+    });
+
+    // Yerleşim Kaydet
+    document.getElementById("siteForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const id = document.getElementById("siteIdInput").value;
+      const name = document.getElementById("siteNameInput").value.trim();
+      const province = document.getElementById("siteProvinceInput").value.trim();
+      const lat = parseFloat(document.getElementById("siteLatInput").value);
+      const lng = parseFloat(document.getElementById("siteLngInput").value);
+      const description = document.getElementById("siteDescInput").value.trim();
+      const periods = Array.from(periodContainer.querySelectorAll("input:checked")).map(cb => cb.value);
+
+      if (!name || isNaN(lat) || isNaN(lng)) return;
+
+      if (id) {
+        const idx = sites.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          sites[idx] = { ...sites[idx], name, province, lat, lng, periods, description };
+          showToast("Yerleşim güncellendi.");
+        }
+      } else {
+        const newSite = { id: uid(), name, province, lat, lng, periods, description, studies: [] };
+        sites.push(newSite);
+        selectedSiteId = newSite.id;
+        showToast("Yerleşim eklendi.");
+        map.setView([lat, lng], Math.max(map.getZoom(), 8));
+      }
+
+      saveLocal();
+      closeSiteModal();
+      renderAll();
+      if (selectedSiteId) openDrawer(selectedSiteId);
+    });
+
+    // Çalışma Modalı Aç / Kapa / Kaydet
+    function openStudyModal(study = null) {
+      document.getElementById("studyModalTitle").textContent = study ? "Çalışmayı Düzenle" : "Çalışma / Kaynak Ekle";
+      document.getElementById("studyIdInput").value = study ? study.id : "";
+      document.getElementById("studyDiscInput").value = study ? study.discipline : "zoo";
+      document.getElementById("studyPeriodInput").value = study ? (study.period || "") : "";
+      document.getElementById("studyAuthorInput").value = study ? study.author : "";
+      document.getElementById("studyYearInput").value = study ? study.year : "";
+      document.getElementById("studyTitleInput").value = study ? study.title : "";
+      document.getElementById("studyCitationInput").value = study ? study.citation : "";
+      document.getElementById("studyUrlInput").value = study ? (study.url || "") : "";
+      document.getElementById("studyModalBackdrop").classList.add("open");
+    }
+
+    function closeStudyModal() {
+      document.getElementById("studyModalBackdrop").classList.remove("open");
+    }
+
+    document.getElementById("studyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+
+      const studyId = document.getElementById("studyIdInput").value;
+      const studyData = {
+        id: studyId || uid(),
+        discipline: document.getElementById("studyDiscInput").value,
+        period: document.getElementById("studyPeriodInput").value,
+        author: document.getElementById("studyAuthorInput").value.trim(),
+        year: document.getElementById("studyYearInput").value.trim(),
+        title: document.getElementById("studyTitleInput").value.trim(),
+        citation: document.getElementById("studyCitationInput").value.trim(),
+        url: document.getElementById("studyUrlInput").value.trim()
+      };
+
+      if (!site.studies) site.studies = [];
+      if (studyId) {
+        const idx = site.studies.findIndex(st => st.id === studyId);
+        if (idx !== -1) site.studies[idx] = studyData;
+        showToast("Çalışma güncellendi.");
+      } else {
+        site.studies.push(studyData);
+        showToast("Çalışma eklendi.");
+      }
+
+      saveLocal();
+      closeStudyModal();
+      renderAll();
+    });
+
+    // Çalışma Kartı Aksiyonları (Kopyala, Düzenle, Sil)
+    document.getElementById("studyList").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-action]");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const studyId = btn.dataset.id;
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+      const study = (site.studies || []).find(st => st.id === studyId);
+      if (!study) return;
+
+      if (action === "copy") {
+        navigator.clipboard.writeText(study.citation)
+          .then(() => showToast("Kaynakça kopyalandı."))
+          .catch(() => showToast("Kopyalama başarısız."));
+      } else if (action === "edit-study") {
+        openStudyModal(study);
+      } else if (action === "delete-study") {
+        if (confirm("Bu çalışmayı silmek istediğinize emin misiniz?")) {
+          site.studies = site.studies.filter(st => st.id !== studyId);
+          saveLocal();
+          renderAll();
+          showToast("Çalışma silindi.");
+        }
+      }
+    });
+
+    // Filtre ve Buton Olayları
+    document.getElementById("searchInput").addEventListener("input", renderAll);
+    document.getElementById("periodFilter").addEventListener("change", renderAll);
+
+    document.querySelectorAll(".chip[data-disc]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const d = btn.dataset.disc;
+        if (activeDisciplines.has(d)) {
+          activeDisciplines.delete(d);
+          btn.classList.remove("active");
+        } else {
+          activeDisciplines.add(d);
+          btn.classList.add("active");
+        }
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".study-tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeStudyTab = btn.dataset.tab;
+        updateStudyTabUI();
+        const site = sites.find(s => s.id === selectedSiteId);
+        if (site) renderDrawerContent(site);
+      });
+    });
+
+    document.getElementById("addSiteBtn").addEventListener("click", () => openSiteModal(null));
+    document.getElementById("welcomeAddBtn").addEventListener("click", () => openSiteModal(null));
+    document.getElementById("welcomeCloseBtn").addEventListener("click", () => {
+      welcomeDismissed = true;
+      document.getElementById("welcomeCard").classList.remove("visible");
+    });
+
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    document.getElementById("closeSiteModal").addEventListener("click", closeSiteModal);
+    document.getElementById("cancelSiteModal").addEventListener("click", closeSiteModal);
+    document.getElementById("closeStudyModal").addEventListener("click", closeStudyModal);
+    document.getElementById("cancelStudyModal").addEventListener("click", closeStudyModal);
+
+    document.getElementById("addStudyBtn").addEventListener("click", () => openStudyModal(null));
+    document.getElementById("editSiteBtn").addEventListener("click", () => {
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (site) openSiteModal(site);
+    });
+    document.getElementById("deleteSiteBtn").addEventListener("click", () => {
+      const site = sites.find(s => s.id === selectedSiteId);
+      if (!site) return;
+      if (confirm(`"${site.name}" yerleşimini ve tüm çalışmalarını silmek istediğinize emin misiniz?`)) {
+        sites = sites.filter(s => s.id !== site.id);
+        saveLocal();
+        closeDrawer();
+        renderAll();
+        showToast("Yerleşim silindi.");
+      }
+    });
+
+    // Veri Yönetimi Menüsü
+    const dataMenu = document.getElementById("dataMenu");
+    document.getElementById("dataMenuBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      dataMenu.classList.toggle("open");
+    });
+    document.addEventListener("click", () => dataMenu.classList.remove("open"));
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(sites, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "veriler.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("veriler.json indirildi.");
+    });
+
+    document.getElementById("importJsonBtn").addEventListener("click", () => {
+      document.getElementById("jsonFileInput").click();
+    });
+
+    document.getElementById("jsonFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error();
+          sites = parsed;
+          saveLocal();
+          renderAll();
+          showToast(`${sites.length} yerleşim başarıyla yüklendi.`);
+        } catch (_) {
+          showToast("Geçersiz JSON dosyası.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("reloadLiveBtn").addEventListener("click", () => loadFromLiveJson(false));
+
+    document.getElementById("clearDataBtn").addEventListener("click", () => {
+      if (confirm("Tarayıcınızdaki tüm yerel kayıtlar silinecek. Emin misiniz?")) {
+        sites = [];
+        localStorage.removeItem(STORAGE_KEY);
+        closeDrawer();
+        welcomeDismissed = false;
+        renderAll();
+        showToast("Yerel veriler temizlendi.");
+      }
+    });
+
+    // Başlat
+    initData();
+  </script>
+</body>
+</html>
